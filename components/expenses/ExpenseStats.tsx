@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { format, parseISO } from "date-fns";
+import { format, parseISO, subMonths } from "date-fns";
 import {
   ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
   PieChart, Pie, Cell, Legend,
@@ -15,6 +15,7 @@ import type { Expense, ExpenseTab, Payer } from "@/lib/types";
 import RangeFilter from "@/components/expenses/RangeFilter";
 import {
   ALL_TIME, type DateRange, rangeLabel, inRange, getCurrentUser, visibleTabs, canSee, sum, vendorOf, toCsv,
+  lineItemBreakdown, topLineItem,
 } from "@/lib/expenses";
 
 const COLORS = ["#818cf8", "#34d399", "#fbbf24", "#f87171", "#a78bfa", "#22d3ee", "#fb923c", "#f472b6", "#94a3b8"];
@@ -89,6 +90,16 @@ export default function ExpenseStats() {
   const count = rows.length;
   const avg = count ? total / count : 0;
 
+  const thisMonthKey = format(new Date(), "yyyy-MM");
+  const lastMonthKey = format(subMonths(new Date(), 1), "yyyy-MM");
+  // This / last month are always the current calendar months for the selected tab, not the range filter.
+  const thisMonthTotal = sum(scoped.filter(e => e.expense_date.startsWith(thisMonthKey)));
+  const lastMonthTotal = sum(scoped.filter(e => e.expense_date.startsWith(lastMonthKey)));
+  const monthDelta = lastMonthTotal === 0
+    ? (thisMonthTotal > 0 ? "New this month" : undefined)
+    : `${thisMonthTotal >= lastMonthTotal ? "↑" : "↓"} ${Math.abs(((thisMonthTotal - lastMonthTotal) / lastMonthTotal) * 100).toFixed(0)}% vs last month`;
+  const topItem = useMemo(() => topLineItem(rows), [rows]);
+
   const months = useMemo(() => {
     const m = new Map<string, { key: string; label: string; Deepen: number; DeShea: number }>();
     for (const e of rows) {
@@ -97,9 +108,8 @@ export default function ExpenseStats() {
       m.get(key)![e.paid_by] += e.amount;
     }
     return Array.from(m.values()).sort((a, b) => a.key.localeCompare(b.key))
-      .map(r => ({ ...r, Deepen: +r.Deepen.toFixed(2), DeShea: +r.DeShea.toFixed(2) }));
+      .map(r => ({ ...r, Deepen: +r.Deepen.toFixed(2), DeShea: +r.DeShea.toFixed(2), Total: +(r.Deepen + r.DeShea).toFixed(2) }));
   }, [rows]);
-  const avgPerMonth = months.length ? total / months.length : 0;
 
   const group = (keyFn: (e: Expense) => string) => {
     const m = new Map<string, { name: string; value: number; count: number }>();
@@ -115,6 +125,8 @@ export default function ExpenseStats() {
   const byVendor = useMemo(() => group(vendorOf).slice(0, 10), [rows]); // eslint-disable-line react-hooks/exhaustive-deps
   const byTab = useMemo(() => group(e => (e.tab_id && tabsById.get(e.tab_id)?.name) || "No tab"), [rows, tabsById]); // eslint-disable-line react-hooks/exhaustive-deps
   const byPerson = useMemo(() => group(e => e.paid_by), [rows]); // eslint-disable-line react-hooks/exhaustive-deps
+  const byBrand = useMemo(() => lineItemBreakdown(rows, "brand"), [rows]);
+  const byType = useMemo(() => lineItemBreakdown(rows, "type"), [rows]);
   const biggest = useMemo(() => [...rows].sort((a, b) => b.amount - a.amount).slice(0, 10), [rows]);
 
   // Tax cards: YTD and last year for the 1099 and Tools tabs (name match).
@@ -175,14 +187,24 @@ export default function ExpenseStats() {
         ) : (
           <>
             <div className="bg-card rounded-2xl border border-border p-4">
-              <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Total · {rangeLabel(range)}</p>
+              <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Total spent · {rangeLabel(range)}</p>
               <p className="text-3xl font-bold">{formatCurrency(total)}</p>
             </div>
-            <div className="grid grid-cols-3 gap-3">
-              <Stat label="Purchases" value={String(count)} />
-              <Stat label="Avg / purchase" value={formatCurrency(avg)} />
-              <Stat label="Avg / month" value={formatCurrency(avgPerMonth)} sub={`${months.length} mo`} />
+            <div className="grid grid-cols-2 gap-3">
+              <Stat label="Receipts" value={String(count)} />
+              <Stat label="Avg / receipt" value={formatCurrency(avg)} />
+              <Stat label="This month" value={formatCurrency(thisMonthTotal)} sub={monthDelta} />
+              <Stat label="Last month" value={formatCurrency(lastMonthTotal)} />
             </div>
+            {topItem && (
+              <div className="bg-card rounded-2xl border border-border p-3">
+                <p className="text-[10px] text-muted-foreground uppercase tracking-wide mb-1">Top item</p>
+                <div className="flex items-start justify-between gap-3">
+                  <p className="text-sm font-semibold leading-snug min-w-0">{topItem.name}</p>
+                  <p className="text-sm font-bold whitespace-nowrap">{formatCurrency(topItem.amount)}</p>
+                </div>
+              </div>
+            )}
 
             {taxRows.length > 0 && (
               <Card title={`Tax view · ${year}`}>
@@ -214,26 +236,39 @@ export default function ExpenseStats() {
                         <XAxis dataKey="label" tick={{ fontSize: 10, fill: "#94a3b8" }} axisLine={false} tickLine={false} />
                         <YAxis tick={{ fontSize: 10, fill: "#94a3b8" }} axisLine={false} tickLine={false} />
                         <Tooltip content={<ChartTooltip />} cursor={{ fill: "rgba(255,255,255,0.04)" }} />
-                        <Bar dataKey="Deepen" stackId="a" fill="#34d399" radius={[0, 0, 0, 0]} />
-                        <Bar dataKey="DeShea" stackId="a" fill="#818cf8" radius={[4, 4, 0, 0]} />
+                        {byPerson.length <= 1 ? (
+                          <Bar dataKey="Total" fill="#818cf8" radius={[4, 4, 0, 0]} />
+                        ) : (
+                          <>
+                            <Bar dataKey="Deepen" stackId="a" fill="#34d399" radius={[0, 0, 0, 0]} />
+                            <Bar dataKey="DeShea" stackId="a" fill="#818cf8" radius={[4, 4, 0, 0]} />
+                          </>
+                        )}
                       </BarChart>
                     </ResponsiveContainer>
                   </div>
                 </Card>
 
-                <Card title="By category">
-                  <div className="h-52">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <PieChart>
-                        <Pie data={byCategory} dataKey="value" nameKey="name" innerRadius={45} outerRadius={75} paddingAngle={2}>
-                          {byCategory.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
-                        </Pie>
-                        <Tooltip content={<ChartTooltip />} />
-                        <Legend wrapperStyle={{ fontSize: 11 }} />
-                      </PieChart>
-                    </ResponsiveContainer>
-                  </div>
-                </Card>
+                {byCategory.length > 1 ? (
+                  <Card title="By category">
+                    <div className="h-52">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <PieChart>
+                          <Pie data={byCategory} dataKey="value" nameKey="name" innerRadius={45} outerRadius={75} paddingAngle={2}>
+                            {byCategory.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
+                          </Pie>
+                          <Tooltip content={<ChartTooltip />} />
+                          <Legend wrapperStyle={{ fontSize: 11 }} />
+                        </PieChart>
+                      </ResponsiveContainer>
+                    </div>
+                  </Card>
+                ) : (
+                  <>
+                    {byBrand.length > 1 && <Card title="By brand"><BarList items={byBrand} total={byBrand.reduce((s, r) => s + r.value, 0)} showCount /></Card>}
+                    {byType.length > 1 && <Card title="By type"><BarList items={byType} total={byType.reduce((s, r) => s + r.value, 0)} showCount /></Card>}
+                  </>
+                )}
 
                 {tabId === ALL && byTab.length > 1 && (
                   <Card title="By tab"><BarList items={byTab} total={total} /></Card>
@@ -241,7 +276,9 @@ export default function ExpenseStats() {
 
                 <Card title="Top stores / vendors"><BarList items={byVendor} total={total} showCount /></Card>
 
-                <Card title="By person"><BarList items={byPerson} total={total} showCount /></Card>
+                {byPerson.length > 1 && (
+                  <Card title="By person"><BarList items={byPerson} total={total} showCount /></Card>
+                )}
 
                 <Card title="Biggest purchases">
                   <div className="divide-y divide-border">

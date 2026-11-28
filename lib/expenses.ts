@@ -78,39 +78,72 @@ export function getCurrentUser(): Payer {
   return v === "DeShea" ? "DeShea" : "Deepen";
 }
 
-export const ACCESS_OPTIONS: { value: TabAccess; label: string; short: string; help: string }[] = [
-  { value: "hidden", label: "Hidden", short: "Hidden", help: "DeShea can't see this tab or its expenses." },
-  { value: "view", label: "View only", short: "View only", help: "DeShea can see the tab and its expenses, but can't add or change anything." },
-  { value: "edit", label: "View + add", short: "View + add", help: "DeShea can see the tab and add expenses to it. She can only edit or delete her own." },
-];
+export function accessOptions(partner: Payer): { value: TabAccess; label: string; short: string; help: string }[] {
+  const they = partner === "DeShea" ? "She" : "He";
+  const their = partner === "DeShea" ? "her" : "his";
+  return [
+    { value: "hidden", label: "Hidden", short: "Hidden", help: `${partner} can't see this tab or its expenses.` },
+    { value: "view", label: "View only", short: "View only", help: `${partner} can see the tab and its expenses, but can't add or change anything.` },
+    { value: "edit", label: "View + add", short: "View + add", help: `${partner} can see the tab and add expenses to it. ${they} can only edit or delete ${their} own.` },
+  ];
+}
 
-/** DeShea's access level for a tab. Falls back to the legacy `owner` flag if the column isn't there yet. */
-export function tabAccess(tab: ExpenseTab | undefined | null): TabAccess {
+/** Default options (DeShea as partner). Prefer accessOptions(partner) when the partner is known. */
+export const ACCESS_OPTIONS = accessOptions("DeShea");
+
+/** Who owns / controls this tab. "shared" tabs are Deepen's to control. */
+export function tabOwner(tab: ExpenseTab): Payer {
+  return tab.owner === "DeShea" ? "DeShea" : "Deepen";
+}
+
+/** The other person, whose access the owner can set. */
+export function accessPartner(tab: ExpenseTab): Payer {
+  return tabOwner(tab) === "DeShea" ? "Deepen" : "DeShea";
+}
+
+export function canControlAccess(tab: ExpenseTab | undefined | null, user: Payer) {
+  return !!tab && tabOwner(tab) === user;
+}
+
+/** The partner's access level for a tab. Falls back to deshea_access / owner if the new column isn't there yet. */
+export function partnerAccess(tab: ExpenseTab | undefined | null): TabAccess {
   if (!tab) return "hidden";
-  if (tab.owner === "DeShea") return "edit"; // her own tab
+  if (tab.partner_access) return tab.partner_access;
+  if (tab.owner === "DeShea") return "edit"; // Deepen could already see and add to her tabs
   if (tab.deshea_access) return tab.deshea_access;
   return tab.owner === "shared" ? "edit" : "hidden";
+}
+
+/** @deprecated Use partnerAccess. Same value: the partner's access to the tab. */
+export function tabAccess(tab: ExpenseTab | undefined | null): TabAccess {
+  return partnerAccess(tab);
 }
 
 export function accessLabel(a: TabAccess) {
   return ACCESS_OPTIONS.find(o => o.value === a)?.short ?? "Hidden";
 }
 
-/** Tab is visible to DeShea (view or view + add). */
+/** Current user's effective access on a tab. The owner always has "edit". */
+export function myAccess(tab: ExpenseTab | undefined | null, user: Payer): TabAccess {
+  if (!tab) return "edit";
+  if (tabOwner(tab) === user) return "edit";
+  return partnerAccess(tab);
+}
+
+/** Tab is visible to the partner (view or view + add). */
 export function isTabShared(tab: ExpenseTab | undefined | null) {
-  return tabAccess(tab) !== "hidden";
+  return partnerAccess(tab) !== "hidden";
 }
 
-/** Tabs a user can see. Deepen sees everything; DeShea sees tabs shared with her and her own. */
+/** Tabs a user can see. The owner always sees their tab; the partner sees it unless it's Hidden. */
 export function visibleTabs(tabs: ExpenseTab[], user: Payer) {
-  if (user === "Deepen") return tabs;
-  return tabs.filter(t => tabAccess(t) !== "hidden");
+  return tabs.filter(t => tabOwner(t) === user || partnerAccess(t) !== "hidden");
 }
 
-/** Can this user add expenses to this tab? (Deepen always; DeShea only with "View + add" or her own tab.) */
+/** Can this user add expenses to this tab? Owner always; partner only with "View + add". */
 export function canAddToTab(tab: ExpenseTab | undefined | null, user: Payer) {
-  if (user === "Deepen") return true;
-  return tabAccess(tab) === "edit";
+  if (!tab) return true;
+  return myAccess(tab, user) === "edit";
 }
 
 /** Tabs a user may add expenses to. */
@@ -118,29 +151,40 @@ export function addableTabs(tabs: ExpenseTab[], user: Payer) {
   return tabs.filter(t => canAddToTab(t, user));
 }
 
-/** Deepen can change anything. DeShea can only change expenses she paid, in tabs she can add to (or no tab). */
+/** Owner can change any expense on their tab. Partner with "View + add" can only change expenses they paid. */
 export function canModifyExpense(e: Expense, tabsById: Map<string, ExpenseTab>, user: Payer) {
-  if (user === "Deepen") return true;
-  if (e.paid_by !== "DeShea") return false;
-  if (!e.tab_id) return true;
-  return canAddToTab(tabsById.get(e.tab_id), user);
+  if (!e.tab_id) return e.paid_by === user || user === "Deepen";
+  const tab = tabsById.get(e.tab_id);
+  if (!tab) return e.paid_by === user || user === "Deepen";
+  if (tabOwner(tab) === user) return true;
+  if (partnerAccess(tab) !== "edit") return false;
+  return e.paid_by === user;
 }
 
-/** Deepen sees everything. DeShea sees her own, anything marked shared, and anything in a tab shared with her. */
+/** You can see expenses you paid, ones in a tab you own or that's shared with you, and (for DeShea) ones marked shared. */
 export function canSee(e: Expense, tabsById: Map<string, ExpenseTab>, user: Payer) {
-  if (user === "Deepen") return true;
-  if (e.paid_by === "DeShea") return true;
-  if (e.shared) return true;
-  const tab = e.tab_id ? tabsById.get(e.tab_id) : undefined;
-  return !!tab && tabAccess(tab) !== "hidden";
+  if (e.paid_by === user) return true;
+  if (user === "DeShea" && e.shared) return true;
+  if (!e.tab_id) return user === "Deepen";
+  const tab = tabsById.get(e.tab_id);
+  if (!tab) return user === "Deepen";
+  if (tabOwner(tab) === user) return true;
+  return partnerAccess(tab) !== "hidden";
 }
 
-/** Set DeShea's access for a tab (also keeps the legacy `owner` flag in sync for older cached builds). */
+/** Set the partner's access for a tab. Keeps deshea_access and the legacy owner flag in sync on Deepen/shared tabs. */
 export async function setTabAccess(supabase: SupabaseClient, tab: ExpenseTab, access: TabAccess) {
   const owner = tab.owner === "DeShea" ? "DeShea" : access === "hidden" ? "Deepen" : "shared";
-  let { error } = await supabase.from("expense_tabs").update({ deshea_access: access, owner }).eq("id", tab.id);
+  const row: Record<string, unknown> = { partner_access: access, owner };
+  if (tab.owner !== "DeShea") row.deshea_access = access;
+  let { error } = await supabase.from("expense_tabs").update(row).eq("id", tab.id);
   if (isMissingColumn(error)) {
-    ({ error } = await supabase.from("expense_tabs").update({ owner }).eq("id", tab.id));
+    const fallback: Record<string, unknown> = { owner };
+    if (tab.owner !== "DeShea") fallback.deshea_access = access;
+    ({ error } = await supabase.from("expense_tabs").update(fallback).eq("id", tab.id));
+    if (isMissingColumn(error)) {
+      ({ error } = await supabase.from("expense_tabs").update({ owner }).eq("id", tab.id));
+    }
   }
   return { error };
 }
@@ -149,7 +193,7 @@ export async function setTabAccess(supabase: SupabaseClient, tab: ExpenseTab, ac
 
 const NEW_COLUMNS = [
   "shared", "vendor", "source", "source_ref", "receipt_path",
-  "items", "thumbnail_url", "order_number", "store", "subtotal", "tax",
+  "items", "thumbnail_url", "order_number", "store", "store_location", "subtotal", "tax", "purchased_at",
 ] as const;
 
 function isMissingColumn(err: { code?: string; message?: string } | null) {
@@ -191,9 +235,10 @@ export function isPdf(url: string | null | undefined) {
   return !!url && /\.pdf($|\?)/i.test(url);
 }
 
-export async function uploadReceipt(supabase: SupabaseClient, file: File) {
+export async function uploadReceipt(supabase: SupabaseClient, file: File, kind: "receipt" | "scan" = "receipt") {
   const ext = (file.name.split(".").pop() ?? "jpg").toLowerCase();
-  const path = `receipts/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
+  const folder = kind === "scan" ? "receipts/scans" : "receipts";
+  const path = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
   const { error } = await supabase.storage.from("receipts").upload(path, file, {
     contentType: file.type || (ext === "pdf" ? "application/pdf" : "image/jpeg"),
     upsert: false,
@@ -208,6 +253,71 @@ export async function uploadReceipt(supabase: SupabaseClient, file: File) {
 export function itemsOf(e: Expense): ExpenseItem[] {
   return Array.isArray(e.items) ? e.items : [];
 }
+
+const BRANDS: [RegExp, string][] = [
+  [/\bmilwaukee\b/i, "Milwaukee"], [/\bryobi\b/i, "Ryobi"], [/\bridgid\b/i, "RIDGID"],
+  [/\bklein\b/i, "Klein"], [/\bde\s*walt\b/i, "DeWalt"], [/\bhusky\b/i, "Husky"],
+  [/\bdiablo\b/i, "Diablo"], [/\bcoast\b/i, "Coast"], [/\bhdx\b/i, "HDX"],
+  [/\bmakita\b/i, "Makita"], [/\bbosch\b/i, "Bosch"], [/\bstanley\b/i, "Stanley"],
+  [/\bcraftsman\b/i, "Craftsman"], [/\bwerner\b/i, "Werner"], [/\bchannel(?:lock)?\b/i, "Channellock"],
+  [/\bwera\b/i, "Wera"], [/\bfluke\b/i, "Fluke"], [/\bgreenlee\b/i, "Greenlee"],
+  [/\bideal\b/i, "Ideal"], [/\bempire\b/i, "Empire"], [/\bstarrett\b/i, "Starrett"],
+  [/\bsnow\s*joe\b/i, "Snow Joe"],
+];
+
+/** Brand taken from a line-item name; "Other" if none is recognized. */
+export function itemBrand(name: string): string {
+  for (const [re, label] of BRANDS) if (re.test(name)) return label;
+  return "Other";
+}
+
+/** Rough type for a tool / supply line item, used on single-category stats. */
+export function itemType(name: string): string {
+  const n = name.toLowerCase();
+  if (/\b(gloves?|safety\s+glasses|ear\s*plugs?|knee\s*pads?|respirator)\b/.test(n)) return "Safety & PPE";
+  if (/\b(tool\s+bag|tool\s+belt|pouch|tote bag|bag combo)\b/.test(n)) return "Bags & storage";
+  if (/\b(batter(?:y|ies)|charger|power\s+source)\b/.test(n)) return "Batteries & chargers";
+  if (/\b(blade set|blades?\b|bit set|drilling set|screwdriving bits|utility blade|saw blade)/.test(n)) return "Consumables";
+  if (/\b(tester|voltage|detector|test lead|multimeter|gfci|receptacle test)\b/.test(n)) return "Testers & meters";
+  if (/\b(flashlight|headlamp|lantern|work light)\b/.test(n)) return "Lighting";
+  if (/\b(sawzall|reciprocating saw|circular saw|impact driver|angle grinder|m18 fuel|oscillating multi-tool(?! blade)|drill kit|power tool)\b/.test(n)) return "Power tools";
+  if (/\b(extension cord|attachment|bit holder)\b/.test(n)) return "Accessories";
+  if (/\b(cutter|wrench|screwdriver|stripper|pliers?|socket|hook|pick|nut driver|multi-tool|cutting tool|hammer|knife|tubing)\b/.test(n)) return "Hand tools";
+  return "Other";
+}
+
+export function includedItems(e: Expense): ExpenseItem[] {
+  return itemsOf(e).filter(i => !i.excluded);
+}
+
+/** Spend grouped by brand or type from receipt line items (excluded lines skipped). */
+export function lineItemBreakdown(rows: Expense[], kind: "brand" | "type") {
+  const m = new Map<string, { name: string; value: number; count: number }>();
+  for (const e of rows) {
+    for (const it of includedItems(e)) {
+      const name = kind === "brand" ? itemBrand(it.name) : itemType(it.name);
+      const cur = m.get(name) ?? { name, value: 0, count: 0 };
+      cur.value += Number(it.line_total) || 0;
+      cur.count += 1;
+      m.set(name, cur);
+    }
+  }
+  return Array.from(m.values()).map(r => ({ ...r, value: +r.value.toFixed(2) })).sort((a, b) => b.value - a.value);
+}
+
+export function topLineItem(rows: Expense[]): { name: string; amount: number } | null {
+  let best: { name: string; amount: number } | null = null;
+  for (const e of rows) {
+    for (const it of includedItems(e)) {
+      const amt = Number(it.line_total) || 0;
+      if (!best || amt > best.amount) best = { name: it.name, amount: amt };
+    }
+  }
+  if (best) return best;
+  const biggest = rows.reduce<Expense | null>((m, e) => (!m || e.amount > m.amount ? e : m), null);
+  return biggest ? { name: biggest.description, amount: biggest.amount } : null;
+}
+
 
 export function isImageUrl(url: string | null | undefined) {
   return !!url && !isPdf(url);
