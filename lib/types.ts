@@ -74,8 +74,10 @@ export interface ExpenseTab {
   owner: "DeShea" | "Deepen" | "shared";
   position: number;
   created_at: string;
-  /** DeShea's access to this tab (hidden | view | edit). Added by 20261128100000_expense_tab_deshea_access.sql. */
+  /** DeShea's access (kept in sync on Deepen/shared tabs for older builds). */
   deshea_access?: TabAccess;
+  /** The other person's access to this tab (hidden | view | edit). Added by 20261128120000_expense_tab_partner_access.sql. */
+  partner_access?: TabAccess;
 }
 
 export interface Expense {
@@ -93,7 +95,7 @@ export interface Expense {
   // Added by supabase/migrations/20261126000000_expenses_upgrade.sql (may be undefined before it runs)
   shared?: boolean;
   vendor?: string | null;
-  source?: "manual" | "bulk_upload" | "email";
+  source?: "manual" | "bulk_upload" | "email" | "scan";
   source_ref?: string | null;
   receipt_path?: string | null;
   // Added by supabase/migrations/20261126120000_expense_items.sql
@@ -101,8 +103,11 @@ export interface Expense {
   thumbnail_url?: string | null;
   order_number?: string | null;
   store?: string | null;
+  store_location?: string | null;  // city / address / store number, e.g. "Alton, IL #6920"
   subtotal?: number | null;
   tax?: number | null;
+  // Added by 20261128130000_expense_scan_fields.sql
+  purchased_at?: string | null;    // exact purchase date+time from the receipt
 }
 
 export interface ExpenseItem {
@@ -111,6 +116,7 @@ export interface ExpenseItem {
   unit_price: number;
   line_total: number;
   sku?: string | null;
+  upc?: string | null;
   model?: string | null;
   image_url?: string | null;
   product_url?: string | null;

@@ -8,8 +8,8 @@
 // POST multipart/form-data:  file=<pdf|png|jpg>  expense=<JSON string>
 // or  POST application/json: { file_base64, file_name, content_type, expense: {...} }
 // expense: { source_ref (required), expense_date (YYYY-MM-DD), amount, vendor, description, category?,
-//            tab_id | tab_name, paid_by?, shared?, notes?, source?, items?, thumbnail_url?, order_number?,
-//            store?, subtotal?, tax? }
+//            tab_id | tab_name, paid_by?, shared?, notes?, source? ('email'|'scan'|...), items?, thumbnail_url?,
+//            order_number?, store?, store_location?, purchased_at?, subtotal?, tax? }
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const json = (body: unknown, status = 200) =>
@@ -31,7 +31,7 @@ const EXT: Record<string, string> = {
   "application/pdf": "pdf", "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/heic": "heic",
 };
 const BASE_COLS = ["expense_date", "amount", "vendor", "description", "category", "paid_by", "shared", "notes",
-  "items", "thumbnail_url", "order_number", "store", "subtotal", "tax"];
+  "items", "thumbnail_url", "order_number", "store", "store_location", "purchased_at", "subtotal", "tax"];
 
 Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
@@ -94,8 +94,9 @@ Deno.serve(async (req) => {
     if (!exp.description && !exp.vendor) return json({ error: "expense.description or vendor is required" }, 400);
   }
 
-  // ── upload (same path convention as the app: receipts/<ts>-<rand>.<ext>) ──
-  const path = `receipts/${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${ext}`;
+  // ── upload. Email/manual: receipts/<ts>-<rand>.<ext>. Scans: receipts/scans/<ts>-<rand>.<ext> ──
+  const folder = exp.source === "scan" ? "receipts/scans" : "receipts";
+  const path = `${folder}/${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${ext}`;
   const up = await sb.storage.from("receipts").upload(path, file, {
     contentType: ext === "pdf" ? "application/pdf" : contentType, upsert: false,
   });

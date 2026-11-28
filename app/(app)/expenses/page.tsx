@@ -15,9 +15,10 @@ import ItemsEditor from "@/components/expenses/ItemsEditor";
 import RangeFilter from "@/components/expenses/RangeFilter";
 import {
   ALL_TIME, type DateRange, rangeLabel, inRange, getCurrentUser, visibleTabs, canSee,
-  isTabShared, updateExpense, insertExpenses, uploadReceipt, isPdf, sum,
+  updateExpense, insertExpenses, uploadReceipt, isPdf, sum,
   itemsOf, thumbOf, thumbnailForItems, vendorOf,
-  ACCESS_OPTIONS, tabAccess, accessLabel, canAddToTab, addableTabs, canModifyExpense, setTabAccess,
+  accessOptions, accessLabel, accessPartner, tabOwner, canControlAccess,
+  partnerAccess, canAddToTab, addableTabs, canModifyExpense, setTabAccess,
 } from "@/lib/expenses";
 
 const EXPENSE_CATEGORIES = [
@@ -122,13 +123,21 @@ export default function ExpensesPage() {
   }
 
   async function handleSetAccess(tab: ExpenseTab, access: TabAccess) {
-    if (currentUser !== "Deepen") return;
+    if (!canControlAccess(tab, currentUser)) return;
+    const partner = accessPartner(tab);
+    const owner = tab.owner === "DeShea" ? "DeShea" : access === "hidden" ? "Deepen" : "shared";
     const prev = allTabs;
-    setAllTabs(list => list.map(t => t.id === tab.id ? { ...t, deshea_access: access, owner: t.owner === "DeShea" ? "DeShea" : access === "hidden" ? "Deepen" : "shared" } : t));
-    setAccessTab(t => (t && t.id === tab.id ? { ...t, deshea_access: access } : t));
+    setAllTabs(list => list.map(t => t.id === tab.id ? {
+      ...t, partner_access: access, owner,
+      deshea_access: t.owner !== "DeShea" ? access : t.deshea_access,
+    } : t));
+    setAccessTab(t => (t && t.id === tab.id ? {
+      ...t, partner_access: access,
+      deshea_access: t.owner !== "DeShea" ? access : t.deshea_access,
+    } : t));
     const { error } = await setTabAccess(supabase, tab, access);
     if (error) { setAllTabs(prev); flash(error.message ?? "Couldn't change access"); }
-    else flash(`DeShea access to "${tab.name}": ${accessLabel(access)}`);
+    else flash(`${partner} access to "${tab.name}": ${accessLabel(access)}`);
     fetchTabs();
   }
 
@@ -209,7 +218,7 @@ export default function ExpensesPage() {
                 ].join(" ")}
               >
                 {tab.name}
-                {tab.id !== ALL_TAB_ID && currentUser === "Deepen" && tab.owner !== "DeShea" && tabAccess(tab) !== "hidden" && <Users className="w-3 h-3 opacity-80" />}
+                {tab.id !== ALL_TAB_ID && canControlAccess(tab, currentUser) && partnerAccess(tab) !== "hidden" && <Users className="w-3 h-3 opacity-80" />}
               </button>
               {tab.id !== ALL_TAB_ID && activeTabId === tab.id && (
                 <button
@@ -230,23 +239,23 @@ export default function ExpensesPage() {
           </button>
         </div>
 
-        {/* DeShea access control: obvious, one tap */}
-        {activeTabId !== ALL_TAB_ID && currentUser === "Deepen" && activeTab.owner !== "DeShea" && (
+        {/* Partner access control: only the tab owner sees this, labeled for the other person */}
+        {activeTabId !== ALL_TAB_ID && canControlAccess(activeTab, currentUser) && (
           <button
             onClick={() => setAccessTab(activeTab)}
             className="mt-2 w-full flex items-center justify-between gap-2 bg-muted/60 border border-border rounded-xl px-3 py-2 text-xs"
-            aria-label={`DeShea access: ${accessLabel(tabAccess(activeTab))}. Tap to change`}
+            aria-label={`${accessPartner(activeTab)} access: ${accessLabel(partnerAccess(activeTab))}. Tap to change`}
           >
             <span className="flex items-center gap-2 min-w-0">
-              {tabAccess(activeTab) === "hidden" ? <Lock className="w-3.5 h-3.5 text-muted-foreground" /> : <Users className="w-3.5 h-3.5 text-indigo-400" />}
-              <span className="truncate">DeShea access: <span className="font-semibold">{accessLabel(tabAccess(activeTab))}</span></span>
+              {partnerAccess(activeTab) === "hidden" ? <Lock className="w-3.5 h-3.5 text-muted-foreground" /> : <Users className="w-3.5 h-3.5 text-indigo-400" />}
+              <span className="truncate">{accessPartner(activeTab)} access: <span className="font-semibold">{accessLabel(partnerAccess(activeTab))}</span></span>
             </span>
             <span className="text-primary font-semibold flex-shrink-0">Change</span>
           </button>
         )}
-        {activeTabId !== ALL_TAB_ID && currentUser === "DeShea" && activeTab.owner !== "DeShea" && (
+        {activeTabId !== ALL_TAB_ID && !canControlAccess(activeTab, currentUser) && (
           <p className="mt-2 text-[11px] text-muted-foreground flex items-center gap-1.5">
-            <Users className="w-3 h-3" /> Shared with you by Deepen · {tabAccess(activeTab) === "edit" ? "you can add expenses" : "view only"}
+            <Users className="w-3 h-3" /> Shared with you by {tabOwner(activeTab)} · {partnerAccess(activeTab) === "edit" ? "you can add expenses" : "view only"}
           </p>
         )}
       </div>
@@ -259,18 +268,18 @@ export default function ExpensesPage() {
             <div className="fixed inset-0 z-30" onClick={() => setShowTabMenu(null)} />
             <div className="fixed left-1/2 -translate-x-1/2 top-32 z-40 bg-card border border-border rounded-2xl shadow-xl overflow-hidden w-[min(90vw,320px)]">
               <p className="px-4 pt-3 pb-2 text-xs text-muted-foreground truncate">{tab.name}</p>
-              {currentUser === "Deepen" && (
+              {canControlAccess(tab, currentUser) && (
                 <button
                   onClick={() => { setAccessTab(tab); setShowTabMenu(null); }}
                   className="w-full flex items-center justify-between gap-2 px-4 py-3 text-sm border-t border-border"
                 >
-                  <span className="flex items-center gap-2"><Users className="w-4 h-4" /> DeShea access</span>
-                  <span className="text-xs text-muted-foreground">{accessLabel(tabAccess(tab))}</span>
+                  <span className="flex items-center gap-2"><Users className="w-4 h-4" /> {accessPartner(tab)} access</span>
+                  <span className="text-xs text-muted-foreground">{accessLabel(partnerAccess(tab))}</span>
                 </button>
               )}
-              {currentUser === "Deepen" && <button
+              {(currentUser === "Deepen" || canControlAccess(tab, currentUser)) && <button
                 onClick={() => { handleDeleteTab(tab.id); setShowTabMenu(null); }}
-                className="w-full flex items-center gap-2 px-4 py-3 text-sm text-destructive border-t border-border"
+                className="w-full flex items-center justify-between gap-2 px-4 py-3 text-sm text-destructive border-t border-border"
               >
                 <Trash2 className="w-4 h-4" />
                 Delete Tab
@@ -826,13 +835,20 @@ function AddTabSheet({ currentUser, onClose, onSaved }: {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) { setSaving(false); return; }
     const base = { user_id: user.id, name: name.trim(), position: 999 };
-    if (currentUser === "DeShea") {
-      // Her own tab: she can always view + add; hidden from nobody she needs.
-      await supabase.from("expense_tabs").insert({ ...base, owner: "DeShea", deshea_access: "edit" });
-    } else {
-      const owner = access === "hidden" ? "Deepen" : "shared";
-      const { error } = await supabase.from("expense_tabs").insert({ ...base, owner, deshea_access: access });
-      if (error && /deshea_access/i.test(error.message)) await supabase.from("expense_tabs").insert({ ...base, owner });
+    const owner = currentUser === "DeShea" ? "DeShea" : access === "hidden" ? "Deepen" : "shared";
+    const row = {
+      ...base,
+      owner,
+      partner_access: access,
+      deshea_access: currentUser === "DeShea" ? "edit" : access,
+    };
+    const { error } = await supabase.from("expense_tabs").insert(row);
+    if (error && /partner_access|deshea_access/i.test(error.message)) {
+      const fallback = { ...base, owner, ...(currentUser === "DeShea" ? { deshea_access: "edit" } : { deshea_access: access }) };
+      const second = await supabase.from("expense_tabs").insert(fallback);
+      if (second.error && /deshea_access/i.test(second.error.message)) {
+        await supabase.from("expense_tabs").insert({ ...base, owner });
+      }
     }
     onSaved();
   }
@@ -871,28 +887,26 @@ function AddTabSheet({ currentUser, onClose, onSaved }: {
               className={inputCls}
             />
           </div>
-          {currentUser === "Deepen" && (
-            <div className="space-y-1.5">
-              <label className={labelCls}>DeShea access</label>
-              <div className="grid grid-cols-3 gap-2">
-                {ACCESS_OPTIONS.map(opt => (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    onClick={() => setAccess(opt.value)}
-                    className={`py-3.5 rounded-xl text-sm font-semibold border-2 transition-all ${
-                      access === opt.value
-                        ? "bg-primary/20 border-primary text-primary"
-                        : "bg-muted border-border text-muted-foreground"
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
-              </div>
-              <p className="text-xs text-muted-foreground">{ACCESS_OPTIONS.find(o => o.value === access)?.help}</p>
+          <div className="space-y-1.5">
+            <label className={labelCls}>{currentUser === "DeShea" ? "Deepen" : "DeShea"} access</label>
+            <div className="grid grid-cols-3 gap-2">
+              {accessOptions(currentUser === "DeShea" ? "Deepen" : "DeShea").map(opt => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => setAccess(opt.value)}
+                  className={`py-3.5 rounded-xl text-sm font-semibold border-2 transition-all ${
+                    access === opt.value
+                      ? "bg-primary/20 border-primary text-primary"
+                      : "bg-muted border-border text-muted-foreground"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
             </div>
-          )}
+            <p className="text-xs text-muted-foreground">{accessOptions(currentUser === "DeShea" ? "Deepen" : "DeShea").find(o => o.value === access)?.help}</p>
+          </div>
           <button
             onClick={handleSave}
             disabled={saving || !name.trim()}
@@ -911,7 +925,10 @@ function AddTabSheet({ currentUser, onClose, onSaved }: {
 function TabAccessSheet({ tab, onPick, onClose }: {
   tab: ExpenseTab; onPick: (a: TabAccess) => void; onClose: () => void;
 }) {
-  const current = tabAccess(tab);
+  const partner = accessPartner(tab);
+  const options = accessOptions(partner);
+  const current = partnerAccess(tab);
+  const title = `${partner} access`;
   useEffect(() => {
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -919,13 +936,13 @@ function TabAccessSheet({ tab, onPick, onClose }: {
     return () => { document.body.style.overflow = prev; document.body.classList.remove("sheet-open"); };
   }, []);
   return (
-    <div className="fixed inset-0 z-[60] flex items-end justify-center" role="dialog" aria-modal="true" aria-label="DeShea access">
+    <div className="fixed inset-0 z-[60] flex items-end justify-center" role="dialog" aria-modal="true" aria-label={title}>
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
       <div className="relative w-full max-w-lg bg-card rounded-t-3xl border-t border-x border-border animate-fade-in px-5 pt-5"
         style={{ paddingBottom: "max(1.5rem, env(safe-area-inset-bottom))" }}>
         <div className="flex items-start justify-between gap-3 mb-4">
           <div className="min-w-0">
-            <h2 className="text-lg font-bold">DeShea access</h2>
+            <h2 className="text-lg font-bold">{title}</h2>
             <p className="text-xs text-muted-foreground truncate">{tab.name}</p>
           </div>
           <button onClick={onClose} aria-label="Close" className="w-8 h-8 flex items-center justify-center rounded-full bg-muted flex-shrink-0">
@@ -933,7 +950,7 @@ function TabAccessSheet({ tab, onPick, onClose }: {
           </button>
         </div>
         <div className="space-y-2">
-          {ACCESS_OPTIONS.map(opt => (
+          {options.map(opt => (
             <button
               key={opt.value}
               onClick={() => onPick(opt.value)}
@@ -951,7 +968,7 @@ function TabAccessSheet({ tab, onPick, onClose }: {
           ))}
         </div>
         <p className="text-[11px] text-muted-foreground mt-4">
-          Applies to this tab and every expense in it. Enforced in the app: you and DeShea currently share one login.
+          Applies to this tab and every expense in it. Enforced in the app: you and {partner} currently share one login.
         </p>
       </div>
     </div>
