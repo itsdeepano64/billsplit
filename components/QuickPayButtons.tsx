@@ -168,22 +168,22 @@ function PaySheet({ bill, payer, onClose, onSuccess, onOptimistic, onRollback, o
 
       {/* Sheet — sits above nav bar (nav is ~65px + safe area) */}
       <div
-        className="absolute left-0 right-0 bottom-0 bg-[#1c1c1e] rounded-t-3xl border-t border-x border-white/10"
+        className="absolute left-0 right-0 bottom-0 bg-card rounded-t-3xl border-t border-x border-border"
         style={{ paddingBottom: "calc(80px + env(safe-area-inset-bottom, 0px))" }}
       >
         {/* Handle bar */}
         <div className="flex justify-center pt-3 pb-1">
-          <div className="w-10 h-1 bg-white/20 rounded-full" />
+          <div className="w-10 h-1 bg-foreground/20 rounded-full" />
         </div>
 
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-3">
           <div>
-            <h2 className="text-lg font-bold text-white">{isIndigo ? "💜" : "💚"} Paid by {payer}</h2>
-            <p className="text-sm text-white/50">{bill.name}</p>
+            <h2 className="text-lg font-bold text-foreground">{isIndigo ? "💜" : "💚"} Paid by {payer}</h2>
+            <p className="text-sm text-muted-foreground">{bill.name}</p>
           </div>
-          <button onClick={onClose} className="w-8 h-8 flex items-center justify-center rounded-full bg-white/10">
-            <X className="w-4 h-4 text-white" />
+          <button onClick={onClose} className="w-8 h-8 flex items-center justify-center rounded-full bg-muted">
+            <X className="w-4 h-4 text-foreground" />
           </button>
         </div>
 
@@ -192,39 +192,39 @@ function PaySheet({ bill, payer, onClose, onSuccess, onOptimistic, onRollback, o
 
           {/* Amount */}
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-white/40 uppercase tracking-wider">Amount Paid</label>
+            <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Amount Paid</label>
             <div className="relative">
-              <span className="absolute left-4 top-1/2 -translate-y-1/2 text-white/40 font-semibold text-lg">$</span>
+              <span className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground font-semibold text-lg">$</span>
               <input
                 type="number" step="0.01" min="0"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
-                className="w-full bg-white/10 border border-white/10 rounded-xl pl-9 pr-4 py-4 text-white text-xl font-bold focus:outline-none focus:border-white/30"
+                className="w-full bg-muted border border-border rounded-xl pl-9 pr-4 py-4 text-foreground text-xl font-bold focus:outline-none focus:border-foreground/30"
               />
             </div>
           </div>
 
           {/* Note */}
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-white/40 uppercase tracking-wider">Note (optional)</label>
+            <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Note (optional)</label>
             <input
               type="text" value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="e.g. Paid early, partial..."
-              className="w-full bg-white/10 border border-white/10 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-white/30 placeholder:text-white/25"
+              className="w-full bg-muted border border-border rounded-xl px-4 py-3 text-foreground text-sm focus:outline-none focus:border-foreground/30 placeholder:text-muted-foreground/60"
             />
           </div>
 
           {/* Weekly split */}
-          <div className="bg-white/5 rounded-xl p-4 space-y-3">
+          <div className="bg-muted/60 rounded-xl p-4 space-y-3">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-semibold text-white">Split into weekly payments</p>
-                <p className="text-xs text-white/40">Creates separate records each week</p>
+                <p className="text-sm font-semibold text-foreground">Split into weekly payments</p>
+                <p className="text-xs text-muted-foreground">Creates separate records each week</p>
               </div>
               <button
                 onClick={() => setSplit(!split)}
-                className={`w-12 h-6 rounded-full transition-colors relative flex-shrink-0 ${split ? (isIndigo ? "bg-indigo-500" : "bg-emerald-500") : "bg-white/20"}`}
+                className={`w-12 h-6 rounded-full transition-colors relative flex-shrink-0 ${split ? (isIndigo ? "bg-indigo-500" : "bg-emerald-500") : "bg-foreground/20"}`}
               >
                 <span className={`absolute top-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform ${split ? "translate-x-6" : "translate-x-0.5"}`} />
               </button>
@@ -232,7 +232,7 @@ function PaySheet({ bill, payer, onClose, onSuccess, onOptimistic, onRollback, o
             {split && (
               <div className="space-y-3">
                 <div className="space-y-1.5">
-                  <label className="text-xs text-white/40 uppercase tracking-wider">Weeks</label>
+                  <label className="text-xs text-muted-foreground uppercase tracking-wider">Weeks</label>
                   <div className="flex gap-2">
                     {[2,3,4,6,8].map((w) => (
                       <button key={w} onClick={() => setWeeks(w)}
@@ -243,13 +243,13 @@ function PaySheet({ bill, payer, onClose, onSuccess, onOptimistic, onRollback, o
                   </div>
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-xs text-white/40 uppercase tracking-wider">Payment Day</label>
+                  <label className="text-xs text-muted-foreground uppercase tracking-wider">Payment Day</label>
                   <select value={startDay} onChange={(e) => setStartDay(parseInt(e.target.value))}
-                    className="w-full bg-white/10 border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none">
+                    className="w-full bg-muted border border-border rounded-xl px-3 py-2.5 text-sm text-foreground focus:outline-none">
                     {DAY_NAMES.map((d, i) => <option key={i} value={i}>{d}</option>)}
                   </select>
                 </div>
-                <p className="text-xs text-white/40">{formatCurrency(parseFloat(amount||"0")/weeks)} × {weeks} weeks</p>
+                <p className="text-xs text-muted-foreground">{formatCurrency(parseFloat(amount||"0")/weeks)} × {weeks} weeks</p>
               </div>
             )}
           </div>

@@ -4,6 +4,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import dynamic from "next/dynamic";
 const ImageCropper = dynamic(() => import("./ImageCropper"), { ssr: false });
 import { createClient } from "@/lib/supabase/client";
+import AppearancePacks from "@/components/AppearancePacks";
 import { useRouter } from "next/navigation";
 import type { Bill, Message } from "@/lib/types";
 import { formatCurrency } from "@/lib/utils";
@@ -333,6 +334,7 @@ function AppearanceSection() {
     )}
 
     <Section title="Appearance">
+      <AppearancePacks />
       <div className="p-4 space-y-5">
         <p className="text-xs text-muted-foreground">
           Upload a photo for the login screen background — a photo of you two, your cats, your home, etc.

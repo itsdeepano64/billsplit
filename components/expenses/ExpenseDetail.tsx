@@ -65,7 +65,7 @@ export default function ExpenseDetail({ expense: e, tabs, canEdit = true, onClos
         style={{ height: "min(92dvh, 100dvh)", maxHeight: "92dvh" }}
       >
         <div className="flex items-start gap-3 px-5 pt-5 pb-3 flex-shrink-0">
-          <div className="w-10 h-1 bg-white/20 rounded-full absolute top-3 left-1/2 -translate-x-1/2 sm:hidden" />
+          <div className="w-10 h-1 bg-foreground/20 rounded-full absolute top-3 left-1/2 -translate-x-1/2 sm:hidden" />
           <div className="w-14 h-14 rounded-2xl overflow-hidden flex-shrink-0 border border-border">
             <ItemImage src={hero} alt={vendorOf(e)} className="w-full h-full" />
           </div>

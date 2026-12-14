@@ -127,19 +127,19 @@ function EditDueDateModal({ bill, onClose }: { bill: Bill; onClose: () => void }
   return (
     <Sheet title="Edit Due Date" subtitle={bill.name} onClose={onClose}>
       <div className="space-y-4">
-        <p className="text-xs text-white/50 leading-relaxed">
+        <p className="text-xs text-muted-foreground leading-relaxed">
           This is a one-time change for the current cycle only. After this bill is paid,
           it will return to the usual due day ({bill.due_day}{ordinal(bill.due_day)} of each month).
         </p>
         <div className="space-y-1.5">
-          <label className="text-xs font-semibold text-white/40 uppercase tracking-wider">
+          <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
             New Due Date
           </label>
           <input
             type="date"
             value={date}
             onChange={(e) => setDate(e.target.value)}
-            className="w-full bg-white/10 border border-white/10 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-white/30"
+            className="w-full bg-muted border border-border rounded-xl px-4 py-3 text-foreground text-sm focus:outline-none focus:border-foreground/30"
           />
         </div>
         {error && <p className="text-sm text-red-400 bg-red-500/10 rounded-xl px-4 py-3">{error}</p>}
@@ -194,15 +194,15 @@ function UpdateBalanceModal({ bill, onClose }: { bill: Bill; onClose: () => void
   return (
     <Sheet title="Update Balance" subtitle={bill.name} onClose={onClose}>
       <div className="space-y-4">
-        <p className="text-xs text-white/50 leading-relaxed">
+        <p className="text-xs text-muted-foreground leading-relaxed">
           Set the current outstanding balance. Useful for credit cards that change throughout the month.
         </p>
         <div className="space-y-1.5">
-          <label className="text-xs font-semibold text-white/40 uppercase tracking-wider">
+          <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
             Current Balance
           </label>
           <div className="relative">
-            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-white/40 font-semibold text-lg">$</span>
+            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground font-semibold text-lg">$</span>
             <input
               type="number"
               step="0.01"
@@ -210,7 +210,7 @@ function UpdateBalanceModal({ bill, onClose }: { bill: Bill; onClose: () => void
               value={balance}
               onChange={(e) => setBalance(e.target.value)}
               placeholder="0.00"
-              className="w-full bg-white/10 border border-white/10 rounded-xl pl-9 pr-4 py-4 text-white text-xl font-bold focus:outline-none focus:border-white/30"
+              className="w-full bg-muted border border-border rounded-xl pl-9 pr-4 py-4 text-foreground text-xl font-bold focus:outline-none focus:border-foreground/30"
             />
           </div>
         </div>
@@ -221,7 +221,7 @@ function UpdateBalanceModal({ bill, onClose }: { bill: Bill; onClose: () => void
         {bill.current_balance != null && (
           <button
             onClick={handleClear}
-            className="w-full py-3 rounded-xl text-sm text-white/40 hover:text-white/60 transition-colors"
+            className="w-full py-3 rounded-xl text-sm text-muted-foreground hover:text-muted-foreground transition-colors"
           >
             Clear balance
           </button>
@@ -255,24 +255,24 @@ function BillHistoryModal({ bill, onClose }: { bill: Bill; onClose: () => void }
     <Sheet title="Payment History" subtitle={bill.name} onClose={onClose}>
       {loading ? (
         <div className="flex justify-center py-8">
-          <Loader2 className="w-5 h-5 animate-spin text-white/40" />
+          <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
         </div>
       ) : payments.length === 0 ? (
-        <div className="text-center py-8 text-white/40 text-sm">No payments recorded yet</div>
+        <div className="text-center py-8 text-muted-foreground text-sm">No payments recorded yet</div>
       ) : (
         <div className="space-y-2">
           {payments.map((p) => (
-            <div key={p.id} className="bg-white/5 rounded-xl px-4 py-3 flex items-center justify-between gap-3">
+            <div key={p.id} className="bg-muted/60 rounded-xl px-4 py-3 flex items-center justify-between gap-3">
               <div>
-                <p className="text-sm font-semibold text-white">
+                <p className="text-sm font-semibold text-foreground">
                   {p.paid_by === "DeShea" ? "💜" : "💚"} {p.paid_by}
                 </p>
-                <p className="text-xs text-white/40 mt-0.5">
+                <p className="text-xs text-muted-foreground mt-0.5">
                   {format(parseISO(p.paid_date), "MMM d, yyyy")}
                   {p.notes ? ` · ${p.notes}` : ""}
                 </p>
               </div>
-              <p className="font-bold text-white flex-shrink-0">{formatCurrency(p.amount_paid)}</p>
+              <p className="font-bold text-foreground flex-shrink-0">{formatCurrency(p.amount_paid)}</p>
             </div>
           ))}
         </div>
@@ -292,19 +292,19 @@ function Sheet({
     <div className="fixed inset-0 z-[200]" style={{ isolation: "isolate" }}>
       <div className="absolute inset-0 bg-black/70" onClick={onClose} />
       <div
-        className="absolute left-0 right-0 bottom-0 bg-[#1c1c1e] rounded-t-3xl border-t border-x border-white/10"
+        className="absolute left-0 right-0 bottom-0 bg-card rounded-t-3xl border-t border-x border-border"
         style={{ paddingBottom: "calc(80px + env(safe-area-inset-bottom, 0px))" }}
       >
         <div className="flex justify-center pt-3 pb-1">
-          <div className="w-10 h-1 bg-white/20 rounded-full" />
+          <div className="w-10 h-1 bg-foreground/20 rounded-full" />
         </div>
         <div className="flex items-center justify-between px-5 py-3">
           <div>
-            <h2 className="text-lg font-bold text-white">{title}</h2>
-            <p className="text-sm text-white/50">{subtitle}</p>
+            <h2 className="text-lg font-bold text-foreground">{title}</h2>
+            <p className="text-sm text-muted-foreground">{subtitle}</p>
           </div>
-          <button onClick={onClose} className="w-8 h-8 flex items-center justify-center rounded-full bg-white/10">
-            <X className="w-4 h-4 text-white" />
+          <button onClick={onClose} className="w-8 h-8 flex items-center justify-center rounded-full bg-muted">
+            <X className="w-4 h-4 text-foreground" />
           </button>
         </div>
         <div className="overflow-y-auto px-5 pb-2 space-y-4" style={{ maxHeight: "55vh" }}>
@@ -324,7 +324,7 @@ function SheetButton({
     <button
       onClick={onClick}
       disabled={loading}
-      className={`w-full py-4 rounded-xl font-bold text-white text-base disabled:opacity-50 active:scale-[0.98] transition-all ${color}`}
+      className={`w-full py-4 rounded-xl font-bold text-primary-foreground text-base disabled:opacity-50 active:scale-[0.98] transition-all ${color}`}
     >
       {loading ? <Loader2 className="w-5 h-5 animate-spin mx-auto" /> : children}
     </button>

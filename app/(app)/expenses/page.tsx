@@ -560,7 +560,7 @@ function Sheet({ title, onClose, children }: {
       >
         {/* Drag handle + header */}
         <div className="flex items-center justify-between px-5 pt-5 pb-3 flex-shrink-0">
-          <div className="w-10 h-1 bg-white/20 rounded-full absolute top-3 left-1/2 -translate-x-1/2" />
+          <div className="w-10 h-1 bg-foreground/20 rounded-full absolute top-3 left-1/2 -translate-x-1/2" />
           <h2 className="text-lg font-bold">{title}</h2>
           <button onClick={onClose} className="w-8 h-8 flex items-center justify-center rounded-full bg-muted">
             <X className="w-4 h-4" />
@@ -865,7 +865,7 @@ function AddTabSheet({ currentUser, onClose, onSaved }: {
         style={{ bottom: NAV_HEIGHT, marginBottom: 0, position: "absolute", left: 0, right: 0 }}
       >
         {/* Handle */}
-        <div className="w-10 h-1 bg-white/20 rounded-full mx-auto mt-3 mb-1 flex-shrink-0" />
+        <div className="w-10 h-1 bg-foreground/20 rounded-full mx-auto mt-3 mb-1 flex-shrink-0" />
 
         {/* Header */}
         <div className="flex items-center justify-between px-5 pt-3 pb-4 flex-shrink-0">
