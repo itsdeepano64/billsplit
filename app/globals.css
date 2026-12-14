@@ -87,3 +87,226 @@ body.sheet-open .app-bottom-nav {
   visibility: hidden;
   pointer-events: none;
 }
+
+/* ─── Appearance packs ─────────────────────────────────────────────────────
+   The default pack (Midnight) is the :root block above. Other packs override the
+   same variables via html[data-pack="…"], set on the server before first paint. */
+:root { --app-bg-image: none; }
+
+html[data-pack="obsidian"] {
+  --background: 0 0% 0%;
+  --foreground: 0 0% 98%;
+  --card: 240 6% 7%;
+  --muted: 240 7% 11%;
+  --muted-foreground: 240 5% 65%;
+  --border: 240 6% 16%;
+  --primary: 240 12% 91%;
+  --primary-foreground: 0 0% 4%;
+  --card-foreground: 0 0% 98%;
+  --popover: 240 6% 7%;
+  --popover-foreground: 0 0% 98%;
+  --secondary: 240 7% 11%;
+  --secondary-foreground: 0 0% 98%;
+  --accent: 240 7% 11%;
+  --accent-foreground: 0 0% 98%;
+  --input: 240 7% 11%;
+  --ring: 240 12% 91%;
+  --radius: 0.875rem;
+  --app-bg-image: none;
+}
+
+html[data-pack="ocean"] {
+  --background: 215 69% 9%;
+  --foreground: 209 72% 94%;
+  --card: 214 64% 13%;
+  --muted: 214 60% 18%;
+  --muted-foreground: 211 33% 68%;
+  --border: 214 53% 23%;
+  --primary: 198 93% 60%;
+  --primary-foreground: 209 77% 7%;
+  --card-foreground: 209 72% 94%;
+  --popover: 214 64% 13%;
+  --popover-foreground: 209 72% 94%;
+  --secondary: 214 60% 18%;
+  --secondary-foreground: 209 72% 94%;
+  --accent: 214 60% 18%;
+  --accent-foreground: 209 72% 94%;
+  --input: 214 60% 18%;
+  --ring: 198 93% 60%;
+  --radius: 1rem;
+  --app-bg-image: radial-gradient(120% 60% at 50% 0%, #0f2f55 0%, rgba(15,47,85,0) 70%);
+}
+
+html[data-pack="forest"] {
+  --background: 150 47% 6%;
+  --foreground: 138 39% 94%;
+  --card: 148 39% 10%;
+  --muted: 141 37% 14%;
+  --muted-foreground: 141 17% 66%;
+  --border: 142 33% 18%;
+  --primary: 142 69% 58%;
+  --primary-foreground: 144 73% 7%;
+  --card-foreground: 138 39% 94%;
+  --popover: 148 39% 10%;
+  --popover-foreground: 138 39% 94%;
+  --secondary: 141 37% 14%;
+  --secondary-foreground: 138 39% 94%;
+  --accent: 141 37% 14%;
+  --accent-foreground: 138 39% 94%;
+  --input: 141 37% 14%;
+  --ring: 142 69% 58%;
+  --radius: 1.1rem;
+  --app-bg-image: radial-gradient(120% 60% at 50% 0%, #123524 0%, rgba(18,53,36,0) 70%);
+}
+
+html[data-pack="sunset"] {
+  --background: 328 30% 8%;
+  --foreground: 348 79% 96%;
+  --card: 330 31% 13%;
+  --muted: 331 31% 17%;
+  --muted-foreground: 339 26% 71%;
+  --border: 329 30% 21%;
+  --primary: 351 95% 71%;
+  --primary-foreground: 345 62% 10%;
+  --card-foreground: 348 79% 96%;
+  --popover: 330 31% 13%;
+  --popover-foreground: 348 79% 96%;
+  --secondary: 331 31% 17%;
+  --secondary-foreground: 348 79% 96%;
+  --accent: 331 31% 17%;
+  --accent-foreground: 348 79% 96%;
+  --input: 331 31% 17%;
+  --ring: 351 95% 71%;
+  --radius: 1.25rem;
+  --app-bg-image: radial-gradient(120% 60% at 50% 0%, #4a1f33 0%, rgba(74,31,51,0) 70%);
+}
+
+html[data-pack="royal"] {
+  --background: 261 47% 10%;
+  --foreground: 259 89% 96%;
+  --card: 261 46% 15%;
+  --muted: 261 45% 20%;
+  --muted-foreground: 258 38% 74%;
+  --border: 260 42% 26%;
+  --primary: 42 87% 55%;
+  --primary-foreground: 36 84% 7%;
+  --card-foreground: 259 89% 96%;
+  --popover: 261 46% 15%;
+  --popover-foreground: 259 89% 96%;
+  --secondary: 261 45% 20%;
+  --secondary-foreground: 259 89% 96%;
+  --accent: 261 45% 20%;
+  --accent-foreground: 259 89% 96%;
+  --input: 261 45% 20%;
+  --ring: 42 87% 55%;
+  --radius: 1rem;
+  --app-bg-image: radial-gradient(120% 60% at 50% 0%, #311c57 0%, rgba(49,28,87,0) 70%);
+}
+
+html[data-pack="mocha"] {
+  --background: 25 33% 7%;
+  --foreground: 32 45% 94%;
+  --card: 25 31% 11%;
+  --muted: 25 29% 15%;
+  --muted-foreground: 29 25% 67%;
+  --border: 26 29% 19%;
+  --primary: 32 68% 62%;
+  --primary-foreground: 31 74% 8%;
+  --card-foreground: 32 45% 94%;
+  --popover: 25 31% 11%;
+  --popover-foreground: 32 45% 94%;
+  --secondary: 25 29% 15%;
+  --secondary-foreground: 32 45% 94%;
+  --accent: 25 29% 15%;
+  --accent-foreground: 32 45% 94%;
+  --input: 25 29% 15%;
+  --ring: 32 68% 62%;
+  --radius: 0.75rem;
+  --app-bg-image: none;
+}
+
+html[data-pack="graphite"] {
+  --background: 210 23% 9%;
+  --foreground: 206 26% 95%;
+  --card: 210 21% 13%;
+  --muted: 210 20% 17%;
+  --muted-foreground: 209 15% 66%;
+  --border: 210 20% 22%;
+  --primary: 172 66% 50%;
+  --primary-foreground: 172 78% 7%;
+  --card-foreground: 206 26% 95%;
+  --popover: 210 21% 13%;
+  --popover-foreground: 206 26% 95%;
+  --secondary: 210 20% 17%;
+  --secondary-foreground: 206 26% 95%;
+  --accent: 210 20% 17%;
+  --accent-foreground: 206 26% 95%;
+  --input: 210 20% 17%;
+  --ring: 172 66% 50%;
+  --radius: 0.5rem;
+  --app-bg-image: none;
+}
+
+html[data-pack="daylight"] {
+  --background: 228 33% 97%;
+  --foreground: 240 6% 10%;
+  --card: 0 0% 100%;
+  --muted: 225 27% 94%;
+  --muted-foreground: 225 8% 39%;
+  --border: 224 21% 90%;
+  --primary: 243 75% 59%;
+  --primary-foreground: 0 0% 100%;
+  --card-foreground: 240 6% 10%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 240 6% 10%;
+  --secondary: 225 27% 94%;
+  --secondary-foreground: 240 6% 10%;
+  --accent: 225 27% 94%;
+  --accent-foreground: 240 6% 10%;
+  --input: 225 27% 94%;
+  --ring: 243 75% 59%;
+  --radius: 0.875rem;
+  --app-bg-image: none;
+}
+
+html[data-pack="linen"] {
+  --background: 39 52% 94%;
+  --foreground: 26 24% 13%;
+  --card: 43 100% 99%;
+  --muted: 38 44% 89%;
+  --muted-foreground: 29 13% 39%;
+  --border: 38 36% 83%;
+  --primary: 13 62% 44%;
+  --primary-foreground: 0 0% 100%;
+  --card-foreground: 26 24% 13%;
+  --popover: 43 100% 99%;
+  --popover-foreground: 26 24% 13%;
+  --secondary: 38 44% 89%;
+  --secondary-foreground: 26 24% 13%;
+  --accent: 38 44% 89%;
+  --accent-foreground: 26 24% 13%;
+  --input: 38 44% 89%;
+  --ring: 13 62% 44%;
+  --radius: 1rem;
+  --app-bg-image: none;
+}
+
+body {
+  background-image: var(--app-bg-image);
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
+
+/* Light packs: a few accents are tuned for dark backgrounds; darken them for contrast. */
+html[data-mode="light"] .text-indigo-200,
+html[data-mode="light"] .text-indigo-300,
+html[data-mode="light"] .text-indigo-400 { color: #4338ca; }
+html[data-mode="light"] .text-emerald-200,
+html[data-mode="light"] .text-emerald-300,
+html[data-mode="light"] .text-emerald-400 { color: #047857; }
+html[data-mode="light"] .text-amber-400 { color: #92400e; }
+html[data-mode="light"] .text-red-300,
+html[data-mode="light"] .text-red-400 { color: #b91c1c; }
+
+/* Light packs: cards get a soft shadow so they separate from the light background. */
+html[data-mode="light"] .bg-card { box-shadow: 0 1px 2px rgba(24, 24, 27, 0.05), 0 1px 1px rgba(24, 24, 27, 0.03); }

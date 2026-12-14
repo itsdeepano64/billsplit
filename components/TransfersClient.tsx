@@ -107,7 +107,7 @@ export default function TransfersClient({ transfers }: Props) {
           >
             {/* Handle + header */}
             <div className="flex items-center justify-between px-5 pt-5 pb-3 flex-shrink-0">
-              <div className="w-10 h-1 bg-white/20 rounded-full absolute top-3 left-1/2 -translate-x-1/2" />
+              <div className="w-10 h-1 bg-foreground/20 rounded-full absolute top-3 left-1/2 -translate-x-1/2" />
               <h2 className="text-lg font-bold">Log Transfer</h2>
               <button onClick={() => setShowForm(false)} className="w-8 h-8 flex items-center justify-center rounded-full bg-muted">
                 <X className="w-4 h-4" />
