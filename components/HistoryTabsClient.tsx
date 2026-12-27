@@ -90,9 +90,6 @@ export default function HistoryTabsClient({
       </div>
 
       <div className={tab === "transfers" ? undefined : "hidden"}>
-        <p className="text-sm text-muted-foreground mb-4">
-          {transfers.length} transfer{transfers.length !== 1 ? "s" : ""} logged
-        </p>
         <TransfersClient transfers={transfers} />
       </div>
 

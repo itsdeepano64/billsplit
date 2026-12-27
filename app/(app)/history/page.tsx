@@ -36,7 +36,8 @@ export default async function HistoryPage({
     .from("transfers")
     .select("*")
     .order("transfer_date", { ascending: false })
-    .limit(200);
+    .order("transferred_at", { ascending: false, nullsFirst: false })
+    .limit(1000);
 
   // ─── Stats data ───────────────────────────────────────────────
   // Last 6 months of payments
