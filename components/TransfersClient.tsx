@@ -72,6 +72,11 @@ function monthKeyOf(t: Transfer): string {
   return t.transfer_date.slice(0, 7);
 }
 
+function monthNameOf(key: string): string {
+  const [y, m] = key.split("-").map(Number);
+  return new Date(y, m - 1, 1, 12).toLocaleDateString("en-US", { month: "long" });
+}
+
 function monthLabelOf(key: string): string {
   const [y, m] = key.split("-").map(Number);
   return new Date(y, m - 1, 1, 12).toLocaleDateString("en-US", { month: "long", year: "numeric" });
@@ -102,6 +107,7 @@ export default function TransfersClient({ transfers: initial }: Props) {
   // Filters
   const [dirFilter, setDirFilter] = useState<"all" | TransferDirection>("all");
   const [monthFilter, setMonthFilter] = useState<string>("all");
+  const [yearFilter, setYearFilter] = useState<string>("all");
   const [query, setQuery] = useState("");
 
   // Log form
@@ -120,15 +126,32 @@ export default function TransfersClient({ transfers: initial }: Props) {
   const [savingNote, setSavingNote] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
-  const months = useMemo(() => {
-    const set = new Set(rows.map(monthKeyOf));
+  const years = useMemo(() => {
+    const set = new Set(rows.map((t) => monthKeyOf(t).slice(0, 4)));
     return Array.from(set).sort().reverse();
   }, [rows]);
+
+  // Month options follow the selected year.
+  const months = useMemo(() => {
+    const set = new Set(rows.map(monthKeyOf));
+    return Array.from(set)
+      .filter((m) => yearFilter === "all" || m.startsWith(yearFilter + "-"))
+      .sort()
+      .reverse();
+  }, [rows, yearFilter]);
+
+  function changeYear(y: string) {
+    setYearFilter(y);
+    if (y !== "all" && monthFilter !== "all" && !monthFilter.startsWith(y + "-")) {
+      setMonthFilter("all");
+    }
+  }
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return rows
       .filter((t) => dirFilter === "all" || t.direction === dirFilter)
+      .filter((t) => yearFilter === "all" || monthKeyOf(t).startsWith(yearFilter + "-"))
       .filter((t) => monthFilter === "all" || monthKeyOf(t) === monthFilter)
       .filter((t) => {
         if (!q) return true;
@@ -147,9 +170,9 @@ export default function TransfersClient({ transfers: initial }: Props) {
         return hay.includes(q);
       })
       .sort((a, b) => sortValue(b) - sortValue(a));
-  }, [rows, dirFilter, monthFilter, query]);
+  }, [rows, dirFilter, yearFilter, monthFilter, query]);
 
-  const isFiltered = dirFilter !== "all" || monthFilter !== "all" || query.trim() !== "";
+  const isFiltered = dirFilter !== "all" || yearFilter !== "all" || monthFilter !== "all" || query.trim() !== "";
 
   const stats = useMemo(() => {
     let sent = 0, sentN = 0, recv = 0, recvN = 0;
@@ -178,6 +201,7 @@ export default function TransfersClient({ transfers: initial }: Props) {
 
   function clearFilters() {
     setDirFilter("all");
+    setYearFilter("all");
     setMonthFilter("all");
     setQuery("");
   }
@@ -327,23 +351,33 @@ export default function TransfersClient({ transfers: initial }: Props) {
             </button>
           ))}
         </div>
-        <div className="flex gap-2">
-          <div className="relative flex-1">
-            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-            <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search notes, amount, date"
-              className="w-full bg-card border border-border rounded-xl pl-9 pr-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
-            />
-          </div>
+        <div className="relative">
+          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search notes, amount, date"
+            className="w-full bg-card border border-border rounded-xl pl-9 pr-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
+          />
+        </div>
+        <div className="grid grid-cols-2 gap-2">
           <select
+            aria-label="Filter by year"
+            value={yearFilter}
+            onChange={(e) => changeYear(e.target.value)}
+            className="w-full min-w-0 bg-card border border-border rounded-xl px-3 py-2.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
+          >
+            <option value="all">All years</option>
+            {years.map((y) => <option key={y} value={y}>{y}</option>)}
+          </select>
+          <select
+            aria-label="Filter by month"
             value={monthFilter}
             onChange={(e) => setMonthFilter(e.target.value)}
-            className="bg-card border border-border rounded-xl px-3 py-2.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 max-w-[45%]"
+            className="w-full min-w-0 bg-card border border-border rounded-xl px-3 py-2.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
           >
-            <option value="all">All time</option>
-            {months.map((m) => <option key={m} value={m}>{monthLabelOf(m)}</option>)}
+            <option value="all">{yearFilter === "all" ? "All months" : `All of ${yearFilter}`}</option>
+            {months.map((m) => <option key={m} value={m}>{yearFilter === "all" ? monthLabelOf(m) : monthNameOf(m)}</option>)}
           </select>
         </div>
         {isFiltered && (
