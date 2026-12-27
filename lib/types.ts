@@ -63,6 +63,12 @@ export interface Transfer {
   method: TransferMethod;
   notes: string | null;
   created_at: string;
+  /** Exact moment of the transfer (UTC). Null for older rows logged with a date only. */
+  transferred_at?: string | null;
+  /** External reference, e.g. the OnePay transaction id. Unique when set. */
+  source_ref?: string | null;
+  status?: string | null;
+  pocket?: string | null;
 }
 
 export type TabAccess = "hidden" | "view" | "edit";
